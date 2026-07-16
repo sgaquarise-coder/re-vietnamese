@@ -7,7 +7,7 @@ export class RealtimeVoiceProvider implements VoiceProvider {
   private stream: MediaStream | null = null;
   private audio = new Audio();
 
-  constructor(private callbacks: VoiceCallbacks, private motherName: string, private learnerName: string) { this.audio.autoplay = true; }
+  constructor(private callbacks: VoiceCallbacks, private speakerName: string, private learnerName: string) { this.audio.autoplay = true; }
 
   async start() {
     try {
@@ -20,9 +20,9 @@ export class RealtimeVoiceProvider implements VoiceProvider {
       events.addEventListener("message", (event) => {
         try { const message = JSON.parse(event.data); if (message.type === "conversation.item.input_audio_transcription.completed") this.callbacks.onTranscript(message.transcript); } catch { /* Audio is primary. */ }
       });
-      events.addEventListener("open", () => { events.send(JSON.stringify({ type: "response.create", response: { modalities: ["audio", "text"], instructions: `Greet ${this.learnerName || "your daughter's partner"} warmly now and invite them to say: Con chào ${this.motherName}.` } })); this.callbacks.onStatus("live"); });
+      events.addEventListener("open", () => { events.send(JSON.stringify({ type: "response.create", response: { modalities: ["audio", "text"], instructions: `You are ${this.speakerName} in a warm Vietnamese family conversation. Greet ${this.learnerName || "your family member"} warmly now and invite them to say the first respectful phrase.` } })); this.callbacks.onStatus("live"); });
       const offer = await peer.createOffer(); await peer.setLocalDescription(offer);
-      const response = await fetch("/api/realtime/session", { method: "POST", headers: { "Content-Type": "application/sdp", "x-re-mother": this.motherName, "x-re-learner": this.learnerName }, body: offer.sdp });
+      const response = await fetch("/api/realtime/session", { method: "POST", headers: { "Content-Type": "application/sdp", "x-re-mother": this.speakerName, "x-re-learner": this.learnerName }, body: offer.sdp });
       if (!response.ok) throw new Error((await response.json().catch(() => null))?.error || "Couldn’t start the live call.");
       await peer.setRemoteDescription({ type: "answer", sdp: await response.text() });
     } catch (error) { this.stop(); this.callbacks.onError(error instanceof Error ? error.message : "Couldn’t start the live call."); }
