@@ -12,7 +12,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Free Browser Voice is the default and needs no API key. It uses browser speech recognition (`vi-VN`) and speech synthesis, plus a scripted dialogue and tap-the-phrase fallback. OpenAI Realtime is an opt-in mode; add `OPENAI_API_KEY` to enable it.
+Free Browser Voice is the default and needs no OpenAI key. It uses browser speech recognition (`vi-VN`) and a scripted dialogue with a tap-the-phrase fallback. Add `FISH_AUDIO_API_KEY` for Fish Audio’s native Vietnamese Má voice; it safely falls back to browser speech if unavailable. OpenAI Realtime is an opt-in mode; add `OPENAI_API_KEY` to enable it.
 
 ## How Codex was used
 

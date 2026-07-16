@@ -12,6 +12,6 @@ export interface VoiceProvider {
   readonly isSupported: boolean;
   start(): Promise<void>;
   listen(): void;
-  speak(text: string): void;
+  speak(text: string): Promise<void>;
   stop(): void;
 }

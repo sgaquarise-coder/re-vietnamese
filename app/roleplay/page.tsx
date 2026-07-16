@@ -23,6 +23,7 @@ export default function RoleplayPage() {
   const [transcript, setTranscript] = useState("");
   const [feedback, setFeedback] = useState<ToneFeedback | null>(null);
   const provider = useRef<VoiceProvider | null>(null);
+  const handleAttemptRef = useRef<(text: string) => void>(() => undefined);
 
   useEffect(() => { setProfile(getProfile()); return () => provider.current?.stop(); }, []);
   const mother = profile?.motherName?.trim() || "Má"; const learner = profile?.learnerName?.trim() || "";
@@ -33,7 +34,7 @@ export default function RoleplayPage() {
     const callbacks = {
       onStatus: setStatus,
       onError: setError,
-      onTranscript: (text: string) => handleAttempt(text),
+      onTranscript: (text: string) => handleAttemptRef.current(text),
       onReply: () => undefined,
     };
     return selected === "free" ? new FreeBrowserVoiceProvider(callbacks) : new RealtimeVoiceProvider(callbacks, mother, learner);
@@ -51,20 +52,21 @@ export default function RoleplayPage() {
     setTranscript(text);
     if (mode === "realtime" || !phrase) return;
     const result = scoreToneAttempt(text, target, phrase.commonMistakes); setFeedback(result);
-    if (result.score >= 70) replyAndAdvance();
+    if (result.score >= 70) void replyAndAdvance();
   }
+  handleAttemptRef.current = handleAttempt;
 
-  function replyAndAdvance() {
+  async function replyAndAdvance() {
     if (!dialogue || mode !== "free") return;
-    provider.current?.speak(`${dialogue.reply} ${dialogue.correction}`);
-    setTimeout(() => setTurn((current) => Math.min(current + 1, tetDinnerDialogue.length)), 1000);
+    await provider.current?.speak(`${dialogue.reply} ${dialogue.correction}`);
+    setTurn((current) => Math.min(current + 1, tetDinnerDialogue.length));
   }
 
   function tapPhrase() {
     if (!phrase) return;
     const spoken = phrase.vietnamese.replace("Má", mother);
     setTranscript(spoken); setFeedback({ score: 100, title: "Phrase delivered", detail: "You used the safety net — Má still heard your intention.", hint: "Now listen once, then say it in your own voice." });
-    if (mode === "free") replyAndAdvance();
+    if (mode === "free") void replyAndAdvance();
   }
 
   function switchMode(next: VoiceMode) { provider.current?.stop(); provider.current = null; setMode(next); setStatus("ready"); setError(""); setFeedback(null); setTranscript(""); setTurn(0); }

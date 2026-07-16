@@ -29,6 +29,6 @@ export class RealtimeVoiceProvider implements VoiceProvider {
   }
 
   listen() { /* Realtime continuously streams the microphone after start. */ }
-  speak() { /* Realtime owns its own response audio. */ }
+  async speak() { /* Realtime owns its own response audio. */ }
   stop() { this.stream?.getTracks().forEach((track) => track.stop()); this.stream = null; this.peer?.close(); this.peer = null; this.audio.srcObject = null; this.callbacks.onStatus("ready"); }
 }
