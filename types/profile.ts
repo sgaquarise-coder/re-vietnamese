@@ -1,0 +1,25 @@
+export type Region = "south" | "north" | "central";
+export type RelationshipStage = "girlfriend" | "fiancee" | "wife";
+export type ExperienceLevel = "beginner" | "some_words";
+
+export type LearnerProfile = {
+  relationshipStage: RelationshipStage;
+  region: Region;
+  motherName: string;
+  fatherName: string;
+  learnerName: string;
+  experienceLevel: ExperienceLevel;
+  deadline: string;
+  completedMission?: boolean;
+};
+
+export const defaultProfile: LearnerProfile = {
+  relationshipStage: "girlfriend",
+  region: "south",
+  motherName: "Má",
+  fatherName: "Ba",
+  learnerName: "",
+  experienceLevel: "beginner",
+  deadline: "Tết",
+};
+
