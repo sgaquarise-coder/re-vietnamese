@@ -12,6 +12,8 @@ export type LearnerProfile = {
   deadline: string;
   selectedScenarioId?: string;
   completedMission?: boolean;
+  lastActiveDate?: string;
+  streakCount?: number;
 };
 
 export const defaultProfile: LearnerProfile = {
