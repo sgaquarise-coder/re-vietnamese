@@ -10,6 +10,7 @@ export type LearnerProfile = {
   learnerName: string;
   experienceLevel: ExperienceLevel;
   deadline: string;
+  selectedScenarioId?: string;
   completedMission?: boolean;
 };
 
@@ -21,5 +22,5 @@ export const defaultProfile: LearnerProfile = {
   learnerName: "",
   experienceLevel: "beginner",
   deadline: "Tết",
+  selectedScenarioId: "tet-dinner-01",
 };
-
