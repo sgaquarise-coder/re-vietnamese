@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Brand } from "@/components/brand";
 import { getScenario } from "@/lib/data/scenarios";
 import { getProfile } from "@/lib/storage/profile";
+import { findCustomLesson } from "@/lib/storage/custom-lessons";
 import { scoreToneAttempt, type ToneFeedback } from "@/lib/tone/feedback";
 import { FreeBrowserVoiceProvider } from "@/lib/voice/free-browser-provider";
 import { RealtimeVoiceProvider } from "@/lib/voice/realtime-provider";
@@ -32,7 +33,7 @@ export default function RoleplayPage() {
   useEffect(() => { setProfile(getProfile()); return () => provider.current?.stop(); }, []);
   const mother = profile?.motherName?.trim() || "Má";
   const learner = profile?.learnerName?.trim() || "";
-  const scenario = getScenario(profile?.selectedScenarioId);
+  const scenario = findCustomLesson(profile?.selectedScenarioId) || getScenario(profile?.selectedScenarioId);
   const speaker = scenario.speaker || { name: "Má", avatar: "M" };
   const dialogue = scenario.dialogue[turn];
   const target = dialogue?.prompt.replace("Má", mother) || "";

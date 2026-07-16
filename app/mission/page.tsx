@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Brand } from "@/components/brand";
 import { getScenario } from "@/lib/data/scenarios";
 import { getProfile, saveProfile } from "@/lib/storage/profile";
+import { findCustomLesson } from "@/lib/storage/custom-lessons";
 import { markPhraseMastered } from "@/lib/storage/reviews";
 import type { LearnerProfile } from "@/types/profile";
 
@@ -20,7 +21,7 @@ export default function MissionPage() {
   const mother = profile?.motherName?.trim() || "Má";
   const learner = profile?.learnerName?.trim() || "there";
   const isDone = Boolean(profile?.completedMission);
-  const scenario = getScenario(profile?.selectedScenarioId);
+  const scenario = findCustomLesson(profile?.selectedScenarioId) || getScenario(profile?.selectedScenarioId);
   const mission = scenario.mission;
 
   function speak(text: string, index: number) {
