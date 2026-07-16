@@ -23,7 +23,185 @@ const makeScenario = (id: string, title: string, scene: string, speaker: Scenari
   dialogue: turns.map((turn, index) => ({ prompt: turn.vietnamese, reply: turn.reply, replyEn: turn.replyEn, correction: turn.correction || "Dễ thương quá. Cứ nói chậm thôi con.", nextPrompt: turns[index + 1]?.vietnamese || null })),
 });
 
-const quick = (id: string, title: string, scene: string, category: ScenarioCategory, speaker: Scenario["speaker"], greeting: Scenario["greeting"], lines: Array<[string, string, string]>) => makeScenario(id, title, scene, speaker, greeting, lines.map(([vietnamese, pronunciation, meaning]) => ({ vietnamese, pronunciation, meaning, note: "A short, warm family line.", reply: speaker.name === "em" ? "Ừ, anh." : speaker.name === "anh" || speaker.name === "chị" ? "Ừ, em." : speaker.name === "Ông Bà" ? "Ừ, cháu." : "Ừ, con.", replyEn: "Yes, dear.", correction: "Nói chậm thôi con." })), category);
+type QuickReply = { reply: string; replyEn: string; correction: string };
+const quickReplies: Record<string, QuickReply[]> = {
+  "meet-older-brother": [
+    { reply: "Anh chào em. Vào ngồi chơi nha.", replyEn: "Hello. Come in and relax.", correction: "Em chào anh is spot on—keep it light and friendly." },
+    { reply: "Anh cũng vui gặp em.", replyEn: "I’m happy to meet you too.", correction: "Beautiful—vui gặp anh sounds warm and natural." },
+    { reply: "Anh khỏe, cảm ơn em. Em khỏe không?", replyEn: "I’m well, thanks. How are you?", correction: "Great question. Let khỏe rise clearly at the end." },
+  ],
+  "meet-older-sister": [
+    { reply: "Chị chào em. Em cứ tự nhiên nha.", replyEn: "Hello. Make yourself at home.", correction: "Lovely greeting—chị is exactly right here." },
+    { reply: "Được chứ, chị chỉ em vài câu nha.", replyEn: "Of course, I’ll teach you a few phrases.", correction: "Nice and humble. Keep mong chị gentle." },
+    { reply: "Không có gì em. Có gì cứ hỏi chị.", replyEn: "You’re welcome. Ask me anything.", correction: "That landed warmly—cảm ơn chị is perfect." },
+  ],
+  "aunts-uncles": [
+    { reply: "Bác chào con. Con dễ thương quá.", replyEn: "Hello, dear. You’re so sweet.", correction: "Excellent—bác and con show the right respect." },
+    { reply: "Chú cũng chào con. Vui quá có con tới.", replyEn: "Hello to you too. We’re happy you came.", correction: "Good work. Chú is the right word for Ba’s younger brother." },
+    { reply: "Cô, dì, cậu đều vui gặp con.", replyEn: "Auntie, dì, and cậu are all happy to meet you.", correction: "Those family words are a big win—take them slowly." },
+  ],
+  "big-family": [
+    { reply: "Mọi người chào con. Vào ăn cơm nha.", replyEn: "Everyone says hello. Come eat with us.", correction: "A clear, confident group greeting." },
+    { reply: "Gia đình cũng rất vui gặp con.", replyEn: "The family is very happy to meet you too.", correction: "Warmly said—được gặp gia đình is a lovely phrase." },
+    { reply: "Con nói được vậy là giỏi rồi.", replyEn: "You’re doing great already.", correction: "Humility works beautifully here. Keep the tones relaxed." },
+  ],
+  "food-compliment": [
+    { reply: "Cảm ơn con. Con ăn thêm nha.", replyEn: "Thank you, dear. Have some more.", correction: "Great warmth—Má ơi makes the compliment feel personal." },
+    { reply: "Con thích là Má vui rồi.", replyEn: "If you like it, Má is happy.", correction: "Excellent. Let thích finish cleanly." },
+    { reply: "Má làm quen tay thôi con.", replyEn: "I just cook it by habit, dear.", correction: "That compliment sounds very natural at the table." },
+  ],
+  "wash-dishes": [
+    { reply: "Thôi để Má rửa cho, con ngồi chơi đi.", replyEn: "Let Má wash them; you go sit and relax.", correction: "A kind offer—rửa chén is exactly the everyday phrase." },
+    { reply: "Má không mệt đâu, cảm ơn con.", replyEn: "I’m not tired, thank you.", correction: "Soft and caring. Keep nghỉ a little short." },
+    { reply: "Má biết con làm được mà.", replyEn: "I know you can do it.", correction: "Confident and affectionate—nice use of mà." },
+  ],
+  "morning-greetings": [
+    { reply: "Ba Má chào con. Con ngủ ngon không?", replyEn: "Good morning, dear. Did you sleep well?", correction: "A lovely family morning greeting." },
+    { reply: "Ba Má ngủ ngon. Cảm ơn con hỏi.", replyEn: "We slept well. Thank you for asking.", correction: "Perfect care question—say it with an easy smile." },
+    { reply: "Không có gì con. Ra ăn sáng nha.", replyEn: "You’re welcome. Come have breakfast.", correction: "Simple and polite—cảm ơn Má always lands well." },
+  ],
+  "market-with-ba": [
+    { reply: "Vậy đi với Ba, mình mua ít đồ.", replyEn: "Then come with Ba; we’ll buy a few things.", correction: "Great. Dạ at the start makes it respectful." },
+    { reply: "Ba mua rau với cá cho bữa trưa.", replyEn: "I’m buying vegetables and fish for lunch.", correction: "Nice question—Ba mua gì vậy is easy and useful." },
+    { reply: "Cảm ơn con, cái này hơi nặng.", replyEn: "Thank you, dear, this is a little heavy.", correction: "Helpful and natural—xách helps sound very caring." },
+  ],
+  "groceries-for-ma": [
+    { reply: "Cảm ơn con, để Má đưa một túi.", replyEn: "Thank you. Let Má give you one bag.", correction: "That’s a thoughtful offer—để con xách is perfect." },
+    { reply: "Không nặng lắm, con cầm được không?", replyEn: "Not too heavy—can you carry it?", correction: "Good caring question. Make nặng crisp." },
+    { reply: "Ừ, để đó được rồi con.", replyEn: "Yes, that’s fine there.", correction: "Nice use of nha—it keeps the offer gentle." },
+  ],
+  neighbourhood: [
+    { reply: "Ừ, ở đây yên bình lắm con.", replyEn: "Yes, it’s very peaceful here.", correction: "Lovely observation—yên bình is clear and warm." },
+    { reply: "Đúng rồi, hàng xóm tốt lắm.", replyEn: "That’s right, the neighbours are very kind.", correction: "Great small talk. Let thân thiện flow together." },
+    { reply: "Con thích là Ba vui rồi.", replyEn: "If you like it, Ba is happy.", correction: "Short and sincere—very natural with Ba." },
+  ],
+  "tet-elder-wishes": [
+    { reply: "Ông Bà cảm ơn cháu. Cháu cũng mạnh khỏe nha.", replyEn: "Grandpa and Grandma thank you. Stay healthy too.", correction: "A beautiful Tết wish—mạnh khỏe is a safe choice." },
+    { reply: "Cảm ơn cháu, Ông Bà vui lắm.", replyEn: "Thank you, dear. We’re very happy.", correction: "Warmly done. Cháu is exactly right with grandparents." },
+    { reply: "Ông Bà chúc cháu gặp nhiều may mắn.", replyEn: "We wish you lots of good luck too.", correction: "Nice Tết energy—keep năm mới bright." },
+  ],
+  "wedding-toast": [
+    { reply: "Cảm ơn con đã nói lời đẹp vậy.", replyEn: "Thank you for saying such lovely words.", correction: "A graceful opening. Keep hai gia đình even and clear." },
+    { reply: "Ba Má cũng hạnh phúc cho hai đứa.", replyEn: "Ba and Má are happy for you two as well.", correction: "That is heartfelt and beautifully simple." },
+    { reply: "Cảm ơn con. Mời mọi người cùng vui nha.", replyEn: "Thank you. Let’s all celebrate together.", correction: "Great close—sức khỏe is a warm, classic wish." },
+  ],
+  birthday: [
+    { reply: "Cảm ơn con. Má vui quá.", replyEn: "Thank you, dear. Má is so happy.", correction: "Lovely birthday wish—sinh nhật vui vẻ sounds perfect." },
+    { reply: "Má cảm ơn con nhiều nha.", replyEn: "Thank you so much, dear.", correction: "A thoughtful wish. Let mạnh khỏe land clearly." },
+    { reply: "Có con chúc là Má vui rồi.", replyEn: "Having you wish me well is enough to make me happy.", correction: "Sweet and simple—always is conveyed naturally here." },
+  ],
+  "death-anniversary": [
+    { reply: "Ừ, con thắp nhang với Ba nha.", replyEn: "Yes, light incense with Ba.", correction: "Respectful and appropriate—say thắp nhang calmly." },
+    { reply: "Ừ, mình cùng kính nhớ Ông Bà.", replyEn: "Yes, we’ll respectfully remember Grandpa and Grandma together.", correction: "A quiet, respectful line. Keep the pace slow." },
+    { reply: "Được con, đứng cạnh Ba là được.", replyEn: "Of course, standing beside Ba is fine.", correction: "Good to ask first—this is thoughtful cultural care." },
+  ],
+  "mid-autumn": [
+    { reply: "Đẹp ha anh! Em thích cái màu đỏ.", replyEn: "Pretty, right? I like the red one.", correction: "Nice enthusiasm—đẹp quá is easy and warm." },
+    { reply: "Em cũng thích bánh trung thu lắm.", replyEn: "I really like mooncakes too.", correction: "Friendly sharing—keep bánh trung thu in three gentle beats." },
+    { reply: "Em vui lắm. Anh chơi với em nha.", replyEn: "I’m very happy. Play with me, okay?", correction: "A lovely question for a younger sibling." },
+  ],
+  housewarming: [
+    { reply: "Cảm ơn con. Có con tới là vui rồi.", replyEn: "Thank you. Having you here makes us happy.", correction: "A warm house-warming wish—nhà mới is clear." },
+    { reply: "Con khen cô vui quá.", replyEn: "Your compliment makes me so happy.", correction: "Lovely compliment. Cô ơi makes it affectionate." },
+    { reply: "Trời, con khách sáo quá. Cô cảm ơn.", replyEn: "Oh, you’re too kind. Thank you.", correction: "Biếu is respectful and perfect for a small gift." },
+  ],
+  "ask-blessing": [
+    { reply: "Ba Má chúc phúc cho hai đứa.", replyEn: "Ba and Má give you both our blessing.", correction: "That is a sincere, respectful way to ask." },
+    { reply: "Ba Má biết con thương nó.", replyEn: "We know you love her.", correction: "Good—keep thương gentle rather than rushed." },
+    { reply: "Con cứ thương nhau tử tế là Ba Má vui.", replyEn: "If you treat each other well, Ba and Má are happy.", correction: "A humble promise. It lands beautifully." },
+  ],
+  "future-together": [
+    { reply: "Má chỉ mong hai đứa hạnh phúc.", replyEn: "Má only hopes you two will be happy.", correction: "Clear and heartfelt—hạnh phúc is worth saying slowly." },
+    { reply: "Gần Ba Má thì Má vui lắm.", replyEn: "Má would be very happy if you lived close by.", correction: "Warm answer. Ba Má gives the family feeling." },
+    { reply: "Ừ, hai đứa bàn kỹ rồi tính nha.", replyEn: "Yes, talk it through carefully together.", correction: "Thoughtful and mature—bàn is a useful family verb." },
+  ],
+  "parents-meet": [
+    { reply: "Ba Má cũng vui lắm con.", replyEn: "Ba and Má are very happy too.", correction: "A strong, inclusive line for both families." },
+    { reply: "Có dịp gặp nhau là quý rồi.", replyEn: "Having the chance to meet is precious.", correction: "Gentle and gracious—mọi người works well here." },
+    { reply: "Ba Má cảm ơn con đã lo chu đáo.", replyEn: "Thank you for arranging everything so thoughtfully.", correction: "Simple gratitude is perfect in this moment." },
+  ],
+  "good-news": [
+    { reply: "Tin vui gì vậy con? Nói Má nghe.", replyEn: "What good news, dear? Tell Má.", correction: "Great opening—dạ keeps the excitement respectful." },
+    { reply: "Má vui vì con kể Ba Má đầu tiên.", replyEn: "I’m happy you told Ba and Má first.", correction: "That shows closeness. Say trước with a gentle finish." },
+    { reply: "Má cũng vui cho con lắm.", replyEn: "Má is so happy for you too.", correction: "Lovely emotion—Má ơi makes it feel intimate." },
+  ],
+  "more-food": [
+    { reply: "Ngoan, Má gắp thêm cho con nha.", replyEn: "Good—Má will put a little more on your plate.", correction: "A gracious way to accept. Keep một chút modest." },
+    { reply: "Không có gì, con ăn ngon là Má vui.", replyEn: "You’re welcome. Má is happy when you enjoy the food.", correction: "Warm and polite—excellent family-table gratitude." },
+    { reply: "Vậy ăn thêm miếng nữa nha con.", replyEn: "Then have another bite, dear.", correction: "That compliment will make any Má smile." },
+  ],
+  "new-dish": [
+    { reply: "Ừ, con ăn thử đi. Không cay đâu.", replyEn: "Go on, try it. It isn’t spicy.", correction: "Brave and polite—dạ makes trying it sound warm." },
+    { reply: "Con ăn được là Ba mừng rồi.", replyEn: "Ba is glad you can eat it.", correction: "Nice reaction—lạ mà ngon is very natural." },
+    { reply: "Vậy Ba gắp thêm cho con nha.", replyEn: "Then Ba will give you some more.", correction: "Simple and honest. Let thích finish clearly." },
+  ],
+  "dish-name": [
+    { reply: "Món này là cá kho đó con.", replyEn: "This dish is braised fish, dear.", correction: "Excellent question—món này tên gì is genuinely useful." },
+    { reply: "Ừ, Má nấu từ sáng.", replyEn: "Yes, Má cooked it this morning.", correction: "Nice curiosity. Keep the question light." },
+    { reply: "Để bữa nào Má chỉ con nấu.", replyEn: "One day Má will show you how to cook it.", correction: "That enthusiasm is lovely—Má will enjoy hearing it." },
+  ],
+  "pour-tea": [
+    { reply: "Cảm ơn cháu. Cháu khéo quá.", replyEn: "Thank you, dear. You’re very thoughtful.", correction: "Respectful and attentive—rót trà is perfect here." },
+    { reply: "Ừ, Ông Bà cảm ơn cháu.", replyEn: "Thank you, dear.", correction: "Lovely use of ạ; it softens the invitation." },
+    { reply: "Cháu cũng uống trà nha.", replyEn: "You have some tea too.", correction: "Excellent table manners—mời Ông Bà is very warm." },
+  ],
+  "drinking-etiquette": [
+    { reply: "Ba cảm ơn con. Mình cụng ly nhẹ thôi.", replyEn: "Thank you. Let’s clink glasses gently.", correction: "Polite and easy—mời Ba is a good toast opener." },
+    { reply: "Được con, uống vừa thôi nha.", replyEn: "That’s fine—drink only as much as you like.", correction: "A respectful boundary, said very naturally." },
+    { reply: "Ba cũng cảm ơn con. Ăn thêm đi.", replyEn: "Ba thanks you too. Have some more food.", correction: "A clean, warm close to the toast." },
+  ],
+  "tired-ma": [
+    { reply: "Má nghỉ chút là khỏe thôi con.", replyEn: "A little rest and I’ll be fine.", correction: "Caring and natural—nghỉ một chút is gentle." },
+    { reply: "Cảm ơn con, con phụ Má cái này nha.", replyEn: "Thank you; help Má with this, okay?", correction: "A thoughtful offer—helping matters more than perfect tones." },
+    { reply: "Má biết rồi. Con cũng giữ sức khỏe nha.", replyEn: "I know. You take care too.", correction: "Warm concern. Let sức khỏe sound unhurried." },
+  ],
+  hometown: [
+    { reply: "Đẹp lắm con, có sông với vườn cây.", replyEn: "It’s very beautiful, with rivers and orchards.", correction: "Great question—quê Ba makes the interest personal." },
+    { reply: "Có chứ, lâu lâu Ba vẫn nhớ.", replyEn: "Of course. Ba still misses it sometimes.", correction: "Lovely follow-up. Keep nhớ soft and clear." },
+    { reply: "Được, Ba kể con nghe hồi Ba còn nhỏ.", replyEn: "Of course. I’ll tell you about when I was young.", correction: "That invitation to share a story is wonderfully warm." },
+  ],
+  "unwell-elder": [
+    { reply: "Bà cảm ơn con. Bà đỡ rồi.", replyEn: "Thank you, dear. I’m feeling better now.", correction: "A tender wish—mau khỏe is exactly right." },
+    { reply: "Ừ, Bà sẽ nghỉ ngơi.", replyEn: "Yes, I’ll get some rest.", correction: "Gentle care. Nha keeps it affectionate." },
+    { reply: "Bà biết con thương Bà.", replyEn: "Grandma knows you care about her.", correction: "That sincerity matters more than speed." },
+  ],
+  "thank-you-accepting": [
+    { reply: "Ba Má thương con như con trong nhà.", replyEn: "Ba and Má care for you like family.", correction: "A beautiful, heartfelt thank-you—say it slowly." },
+    { reply: "Có con trong gia đình, Ba Má cũng quý lắm.", replyEn: "Having you in the family means a lot to us too.", correction: "Quý gia đình is warm and sincere." },
+    { reply: "Con cứ là con thôi, vậy là đủ.", replyEn: "Just be yourself; that is enough.", correction: "A humble close—excellent feeling behind the words." },
+  ],
+  "meet-di": [
+    { reply: "Dì chào con. Ngồi chơi nha con.", replyEn: "Hello, dear. Sit and make yourself comfortable.", correction: "Perfect—dì and con are the right family pair." },
+    { reply: "Dì cũng rất vui gặp con.", replyEn: "I’m very happy to meet you too.", correction: "Warm and clear. Let được gặp flow naturally." },
+    { reply: "Dì khỏe, cảm ơn con. Con khỏe không?", replyEn: "I’m well, thanks. How are you?", correction: "A caring question—great use of dì." },
+  ],
+  "meet-cau": [
+    { reply: "Cậu chào con. Gặp con vui quá.", replyEn: "Hello, dear. It’s so nice to meet you.", correction: "Excellent kinship word—cậu is just right here." },
+    { reply: "Má con kể tốt về con lắm.", replyEn: "Your Má has said many good things about you.", correction: "Lovely personal line. Keep nghe Má kể smooth." },
+    { reply: "Cậu cũng vui gặp con.", replyEn: "I’m happy to meet you too.", correction: "Short, warm, and respectful—well done." },
+  ],
+  "coffee-with-ba": [
+    { reply: "Ừ, con uống thử đi.", replyEn: "Sure, give it a try.", correction: "Dạ, con cảm ơn Ba is respectful and easy." },
+    { reply: "Ba pha quen tay thôi con.", replyEn: "I just make it by habit, dear.", correction: "A natural compliment—Ba will appreciate it." },
+    { reply: "Ngày nào Ba cũng uống một ly.", replyEn: "I have one cup every day.", correction: "Nice everyday question. Keep buổi sáng clear." },
+  ],
+  "bring-fruit": [
+    { reply: "Trời, con mua trái cây cho Má hả? Cảm ơn con.", replyEn: "Oh, you bought fruit for Má? Thank you.", correction: "Biếu Má is thoughtful and respectfully modest." },
+    { reply: "Má thích lắm. Con khách sáo quá.", replyEn: "Má really likes it. You’re too kind.", correction: "Lovely. Mong Má thích is warm and simple." },
+    { reply: "Ừ, lát Má rửa rồi cùng ăn nha.", replyEn: "Yes, I’ll wash it and we’ll eat it together later.", correction: "Friendly and natural—ăn thử nha is a gentle invitation." },
+  ],
+  "rainy-day": [
+    { reply: "Ừ, mưa vậy ở nhà cũng dễ chịu.", replyEn: "Yes, rain like this makes staying home pleasant.", correction: "Nice observation—mát quá sounds relaxed and natural." },
+    { reply: "Má cũng thích nói chuyện với con.", replyEn: "I like sitting and talking with you too.", correction: "That is a very warm way to build closeness." },
+    { reply: "Được, để Má kể con nghe hồi xưa nha.", replyEn: "Sure, I’ll tell you about the old days.", correction: "A lovely invitation—kể con nghe is beautifully natural." },
+  ],
+};
+
+const quick = (id: string, title: string, scene: string, category: ScenarioCategory, speaker: Scenario["speaker"], greeting: Scenario["greeting"], lines: Array<[string, string, string]>) => {
+  const replies = quickReplies[id];
+  if (!replies || replies.length !== lines.length) throw new Error(`Missing contextual dialogue for ${id}`);
+  return makeScenario(id, title, scene, speaker, greeting, lines.map(([vietnamese, pronunciation, meaning], index) => ({ vietnamese, pronunciation, meaning, note: "A short, warm family line.", ...replies[index] })), category);
+};
 
 export const scenarios: Scenario[] = [
   makeScenario("tet-dinner-01", "First Tết dinner with Má", "The house is full, dinner is on the table, and Má turns to welcome you.", { name: "Má", avatar: "M" }, { vietnamese: "Má chào con! Má rất vui con đến ăn Tết với gia đình. Con nói thử: Con chào Má.", english: "Hello, dear! I’m so happy you came for Tết with the family. Try saying: Con chào Má (Hello, Má)." }, [
