@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Brand } from "@/components/brand";
 import { tetDinnerMission } from "@/lib/data/tet-dinner";
 import { getProfile, saveProfile } from "@/lib/storage/profile";
+import { markPhraseMastered } from "@/lib/storage/reviews";
 import type { LearnerProfile } from "@/types/profile";
 
 const beats = ["Warm up your ear", "Learn 3 phrases", "Talk with Má", "Keep what stuck"];
@@ -34,6 +35,7 @@ export default function MissionPage() {
   function markDone() {
     if (!profile) return;
     const updated = { ...profile, completedMission: true };
+    tetDinnerMission.phrases.forEach((phrase, index) => markPhraseMastered(`${tetDinnerMission.id}-${index}`));
     saveProfile(updated);
     setProfile(updated);
     setActiveBeat(3);

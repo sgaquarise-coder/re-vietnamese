@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
   const safetyIdentifier = createHash("sha256").update(sessionId).digest("hex");
   const session = {
     type: "realtime",
-    model: "gpt-realtime-2.1",
+    model: "gpt-realtime-2.1-mini",
     audio: { output: { voice: "marin" } },
     instructions: personaInstructions(motherName, learnerName),
   };
@@ -51,4 +51,3 @@ export async function POST(request: NextRequest) {
   if (!existingId) outgoing.cookies.set("re-session-id", sessionId, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 24 * 30 });
   return outgoing;
 }
-

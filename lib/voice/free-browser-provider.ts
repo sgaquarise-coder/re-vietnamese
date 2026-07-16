@@ -1,0 +1,45 @@
+import type { VoiceCallbacks, VoiceProvider } from "./types";
+
+type BrowserRecognition = EventTarget & { lang: string; interimResults: boolean; continuous: boolean; start(): void; stop(): void; onresult: ((event: { results: ArrayLike<{ 0: { transcript: string } }> }) => void) | null; onerror: ((event: { error: string }) => void) | null; onend: (() => void) | null };
+type RecognitionConstructor = new () => BrowserRecognition;
+
+export class FreeBrowserVoiceProvider implements VoiceProvider {
+  readonly mode = "free" as const;
+  readonly isSupported: boolean;
+  private recognition: BrowserRecognition | null = null;
+
+  constructor(private callbacks: VoiceCallbacks) {
+    this.isSupported = typeof window !== "undefined" && Boolean(this.getConstructor()) && "speechSynthesis" in window;
+  }
+
+  private getConstructor(): RecognitionConstructor | undefined {
+    return (window as typeof window & { webkitSpeechRecognition?: RecognitionConstructor; SpeechRecognition?: RecognitionConstructor }).SpeechRecognition || (window as typeof window & { webkitSpeechRecognition?: RecognitionConstructor }).webkitSpeechRecognition;
+  }
+
+  async start() { this.callbacks.onStatus("live"); }
+
+  listen() {
+    const Recognition = this.getConstructor();
+    if (!Recognition) return this.callbacks.onError("Free voice needs Chrome or another browser with speech recognition. Use the tap-the-phrase fallback below.");
+    this.recognition?.stop();
+    const recognition = new Recognition();
+    this.recognition = recognition;
+    recognition.lang = "vi-VN"; recognition.interimResults = false; recognition.continuous = false;
+    recognition.onresult = (event) => { this.callbacks.onTranscript(event.results[0][0].transcript); this.callbacks.onStatus("live"); };
+    recognition.onerror = (event) => { if (event.error !== "aborted") this.callbacks.onError("I didn’t catch that. Tap the phrase, or try once more."); this.callbacks.onStatus("live"); };
+    recognition.onend = () => this.callbacks.onStatus("live");
+    this.callbacks.onStatus("listening"); recognition.start();
+  }
+
+  speak(text: string) {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "vi-VN"; utterance.rate = 0.86;
+    const vietnameseVoice = speechSynthesis.getVoices().find((voice) => voice.lang.toLowerCase().startsWith("vi"));
+    if (vietnameseVoice) utterance.voice = vietnameseVoice;
+    utterance.onend = () => this.callbacks.onReply?.(text);
+    window.speechSynthesis.speak(utterance);
+  }
+
+  stop() { this.recognition?.stop(); window.speechSynthesis.cancel(); this.callbacks.onStatus("ready"); }
+}

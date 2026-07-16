@@ -9,19 +9,27 @@ export const tetDinnerMission = {
       pronunciation: "con chow mah",
       meaning: "Hello, Má.",
       note: "A warm, respectful hello to your mother-in-law.",
+      commonMistakes: ["Keep Má rising at the end — not a flat 'ma'.", "Use con, the respectful family word for yourself."],
     },
     {
       vietnamese: "Con rất vui được gặp Má.",
       pronunciation: "con zut voy duoc gap mah",
       meaning: "I’m very happy to meet you.",
       note: "A perfect first sentence at the table.",
+      commonMistakes: ["Let rất be short and crisp.", "Don’t rush gặp; Má will understand an imperfect attempt."],
     },
     {
       vietnamese: "Món này ngon quá, Má ơi.",
       pronunciation: "mon nyee ngon kwa, mah oy",
       meaning: "This dish is so delicious, Má.",
       note: "Vietnamese mothers reliably appreciate this one.",
+      commonMistakes: ["Ngon ends softly, not like English 'gone'.", "Quá rises slightly at the end."],
     },
   ],
 };
 
+export const tetDinnerDialogue = [
+  { prompt: "Con chào Má.", reply: "Má chào con! Má rất vui con đến ăn Tết với gia đình.", correction: "Lovely. Say it once more whenever you’re ready: Con chào Má.", nextPrompt: "Con rất vui được gặp Má." },
+  { prompt: "Con rất vui được gặp Má.", reply: "Má cũng rất vui được gặp con. Con nói dễ thương quá!", correction: "Beautiful. Try the food compliment next.", nextPrompt: "Món này ngon quá, Má ơi." },
+  { prompt: "Món này ngon quá, Má ơi.", reply: "Cảm ơn con! Con ăn nhiều vào nha. Hôm nay con là người nhà rồi.", correction: "You did it. Má understood every word.", nextPrompt: null },
+] as const;
