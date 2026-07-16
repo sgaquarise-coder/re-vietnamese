@@ -19,7 +19,7 @@ export default function Home() {
     <main className="page-shell flex min-h-screen flex-col">
       <header className="flex items-center justify-between py-2">
         <Brand />
-        <span className="rounded-full bg-[var(--jade)] px-3 py-1 text-sm font-semibold text-[var(--leaf)]">5 min a day</span>
+        <nav className="flex items-center gap-3"><Link href="/coach" className="text-sm font-bold text-[var(--muted)]">Kinship coach</Link><Link href="/culture" className="text-sm font-bold text-[var(--muted)]">Culture</Link><span className="rounded-full bg-[var(--jade)] px-3 py-1 text-sm font-semibold text-[var(--leaf)]">5 min a day</span></nav>
       </header>
 
       <section className="grid flex-1 items-center gap-12 py-14 lg:grid-cols-[1.1fr_.9fr]">
@@ -50,4 +50,3 @@ export default function Home() {
     </main>
   );
 }
-
