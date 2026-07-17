@@ -4,3 +4,7 @@ node_modules
 .env.local
 .DS_Store
 *.tsbuildinfo
+
+# internal working notes (not part of the product)
+BRIEF.md
+CODEX-PROMPT.md
